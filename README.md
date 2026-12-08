@@ -18,7 +18,7 @@ RESTful API for contact form submissions and recipient management.
 
 ## Tech Stack
 
-- **Language**: Go 1.26.5
+- **Language**: Go 1.27.4
 - **Framework**: Gin
 - **Database**: PostgreSQL (GORM)
 - **Message Queue**: RabbitMQ (async email notification processing)
@@ -28,8 +28,8 @@ RESTful API for contact form submissions and recipient management.
 
 ## Prerequisites
 
-- Go 1.26+
-- Node.js 22+ and npm 11+
+- Go 1.27+
+- Node.js 22+ and npm 11.10+
 - PostgreSQL (or use Docker Compose)
 - RabbitMQ (or use Docker Compose)
 - auth-service running (for protected endpoints)
@@ -53,7 +53,7 @@ messaging-api/
 ### Using Docker Compose
 
 ```bash
-docker-compose up -d
+docker compose up -d
 ```
 
 ### Local Development
@@ -70,7 +70,7 @@ cp .env.example .env
 
 ```bash
 # From infrastructure directory
-docker-compose up -d postgres flyway rabbitmq
+docker compose up -d postgres flyway rabbitmq
 ```
 
 1. Run the service:
@@ -96,7 +96,8 @@ task clean               # Clean build artifacts
 
 # Code quality
 task format              # Format code with gofmt
-task tidy                # Tidy and verify go.mod
+task tidy                # Tidy go.mod
+task verify              # Verify downloaded dependencies
 task lint                # Run golangci-lint
 task vet                 # Run go vet
 
@@ -106,12 +107,14 @@ task security:vuln       # Check for vulnerabilities with govulncheck
 
 # Docker
 task docker:build        # Build Docker image
-task docker:run          # Run service in Docker container
-task docker:stop         # Stop running Docker container
+task docker:run          # Run service with Docker Compose
+task docker:stop         # Stop the Docker Compose stack
 task docker:logs         # View Docker container logs
 
 # CI/CD
-task ci:all              # Run all CI checks
+task ci:all              # Install tools, format, tidy, vet, then ci:checks
+task ci:checks           # Run the CI checks in parallel
+task ci:fix              # Auto-fix formatting, go.mod and Markdown
 ```
 
 Using Go directly:
