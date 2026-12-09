@@ -18,7 +18,7 @@ RESTful API for contact form submissions and recipient management.
 
 ## Tech Stack
 
-- **Language**: Go 1.27.4
+- **Language**: Go 1.27.5
 - **Framework**: Gin
 - **Database**: PostgreSQL (GORM)
 - **Message Queue**: RabbitMQ (async email notification processing)
@@ -28,7 +28,7 @@ RESTful API for contact form submissions and recipient management.
 
 ## Prerequisites
 
-- Go 1.27.4+
+- Go 1.27.5+
 - Node.js 22+ and npm 11.10+
 - PostgreSQL (or use Docker Compose)
 - RabbitMQ (or use Docker Compose)
