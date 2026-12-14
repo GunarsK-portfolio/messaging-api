@@ -57,15 +57,16 @@ func (h *Handler) CreateContactMessage(c *gin.Context) {
 }
 
 // GetEmails godoc
-// @Summary Get all emails
-// @Description Returns all emails (admin only)
-// @Tags Emails
+// @Summary Get recent emails
+// @Description Returns the 100 most recent emails of all types (admin only)
+// @Tags Messages
 // @Produce json
 // @Success 200 {array} models.Email
 // @Failure 401 {object} map[string]string
+// @Failure 403 {object} map[string]string
 // @Failure 500 {object} map[string]string
 // @Security BearerAuth
-// @Router /emails [get]
+// @Router /messages [get]
 func (h *Handler) GetEmails(c *gin.Context) {
 	emails, err := h.repo.GetEmails(c.Request.Context())
 	if err != nil {
@@ -79,16 +80,17 @@ func (h *Handler) GetEmails(c *gin.Context) {
 // GetEmail godoc
 // @Summary Get email by ID
 // @Description Returns a single email (admin only)
-// @Tags Emails
+// @Tags Messages
 // @Produce json
 // @Param id path int true "Email ID"
 // @Success 200 {object} models.Email
 // @Failure 400 {object} map[string]string
 // @Failure 401 {object} map[string]string
+// @Failure 403 {object} map[string]string
 // @Failure 404 {object} map[string]string
 // @Failure 500 {object} map[string]string
 // @Security BearerAuth
-// @Router /emails/{id} [get]
+// @Router /messages/{id} [get]
 func (h *Handler) GetEmail(c *gin.Context) {
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil {

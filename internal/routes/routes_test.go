@@ -11,7 +11,6 @@ import (
 	common "github.com/GunarsK-portfolio/portfolio-common/middleware"
 	"github.com/GunarsK-portfolio/portfolio-common/models"
 	"github.com/gin-gonic/gin"
-	amqp "github.com/rabbitmq/amqp091-go"
 )
 
 func init() {
@@ -23,16 +22,14 @@ func init() {
 // =============================================================================
 
 type mockRepository struct {
-	createEmailFunc         func(ctx context.Context, email *models.Email) error
-	getEmailsFunc           func(ctx context.Context) ([]models.Email, error)
-	getEmailByIDFunc        func(ctx context.Context, id int64) (*models.Email, error)
-	updateEmailStatusFunc   func(ctx context.Context, id int64, status string, lastError *string) error
-	getAllRecipientsFunc    func(ctx context.Context) ([]models.Recipient, error)
-	getActiveRecipientsFunc func(ctx context.Context) ([]models.Recipient, error)
-	getRecipientByIDFunc    func(ctx context.Context, id int64) (*models.Recipient, error)
-	createRecipientFunc     func(ctx context.Context, recipient *models.Recipient) error
-	updateRecipientFunc     func(ctx context.Context, recipient *models.Recipient) error
-	deleteRecipientFunc     func(ctx context.Context, id int64) error
+	createEmailFunc      func(ctx context.Context, email *models.Email) error
+	getEmailsFunc        func(ctx context.Context) ([]models.Email, error)
+	getEmailByIDFunc     func(ctx context.Context, id int64) (*models.Email, error)
+	getAllRecipientsFunc func(ctx context.Context) ([]models.Recipient, error)
+	getRecipientByIDFunc func(ctx context.Context, id int64) (*models.Recipient, error)
+	createRecipientFunc  func(ctx context.Context, recipient *models.Recipient) error
+	updateRecipientFunc  func(ctx context.Context, recipient *models.Recipient) error
+	deleteRecipientFunc  func(ctx context.Context, id int64) error
 }
 
 func (m *mockRepository) CreateEmail(ctx context.Context, email *models.Email) error {
@@ -56,23 +53,9 @@ func (m *mockRepository) GetEmailByID(ctx context.Context, id int64) (*models.Em
 	return &models.Email{ID: id}, nil
 }
 
-func (m *mockRepository) UpdateEmailStatus(ctx context.Context, id int64, status string, lastError *string) error {
-	if m.updateEmailStatusFunc != nil {
-		return m.updateEmailStatusFunc(ctx, id, status, lastError)
-	}
-	return nil
-}
-
 func (m *mockRepository) GetAllRecipients(ctx context.Context) ([]models.Recipient, error) {
 	if m.getAllRecipientsFunc != nil {
 		return m.getAllRecipientsFunc(ctx)
-	}
-	return []models.Recipient{}, nil
-}
-
-func (m *mockRepository) GetActiveRecipients(ctx context.Context) ([]models.Recipient, error) {
-	if m.getActiveRecipientsFunc != nil {
-		return m.getActiveRecipientsFunc(ctx)
 	}
 	return []models.Recipient{}, nil
 }
@@ -115,14 +98,6 @@ func (m *mockPublisher) Publish(_ context.Context, _ interface{}) error {
 	return nil
 }
 
-func (m *mockPublisher) PublishToRetry(_ context.Context, _ int, _ []byte, _ string, _ amqp.Table) error {
-	return nil
-}
-
-func (m *mockPublisher) PublishToDLQ(_ context.Context, _ []byte, _ string) error {
-	return nil
-}
-
 func (m *mockPublisher) MaxRetries() int {
 	return 3
 }
@@ -151,15 +126,7 @@ func setupRouterWithScopes(t *testing.T, scopes map[string]string) *gin.Engine {
 	v1 := router.Group("/api/v1")
 	v1.Use(injectScopes(scopes))
 	{
-		// Emails
-		emails := v1.Group("/emails")
-		{
-			emails.POST("", common.RequirePermission(common.ResourceEmails, common.LevelEdit), handler.SendEmail)
-			emails.GET("", common.RequirePermission(common.ResourceEmails, common.LevelRead), handler.GetEmails)
-			emails.GET("/:id", common.RequirePermission(common.ResourceEmails, common.LevelRead), handler.GetEmail)
-		}
-
-		// Legacy messages route
+		// Messages
 		messages := v1.Group("/messages")
 		{
 			messages.GET("", common.RequirePermission(common.ResourceMessages, common.LevelRead), handler.GetEmails)
@@ -202,12 +169,6 @@ type routePermission struct {
 	level    string
 }
 
-var emailsRoutes = []routePermission{
-	{"GET", "/api/v1/emails", common.ResourceEmails, common.LevelRead},
-	{"GET", "/api/v1/emails/1", common.ResourceEmails, common.LevelRead},
-	{"POST", "/api/v1/emails", common.ResourceEmails, common.LevelEdit},
-}
-
 var messagesRoutes = []routePermission{
 	{"GET", "/api/v1/messages", common.ResourceMessages, common.LevelRead},
 	{"GET", "/api/v1/messages/1", common.ResourceMessages, common.LevelRead},
@@ -222,11 +183,11 @@ var recipientsRoutes = []routePermission{
 }
 
 // =============================================================================
-// Emails Route Permission Tests
+// Messages Route Permission Tests
 // =============================================================================
 
-func TestEmailsRoutes_Forbidden_WithoutPermission(t *testing.T) {
-	for _, route := range emailsRoutes {
+func TestMessagesRoutes_Forbidden_WithoutPermission(t *testing.T) {
+	for _, route := range messagesRoutes {
 		t.Run(route.method+" "+route.path, func(t *testing.T) {
 			router := setupRouterWithScopes(t, map[string]string{})
 			w := performRequest(t, router, route.method, route.path)
@@ -249,8 +210,8 @@ func TestEmailsRoutes_Forbidden_WithoutPermission(t *testing.T) {
 	}
 }
 
-func TestEmailsRoutes_Allowed_WithPermission(t *testing.T) {
-	for _, route := range emailsRoutes {
+func TestMessagesRoutes_Allowed_WithPermission(t *testing.T) {
+	for _, route := range messagesRoutes {
 		t.Run(route.method+" "+route.path, func(t *testing.T) {
 			scopes := map[string]string{route.resource: route.level}
 			router := setupRouterWithScopes(t, scopes)
@@ -261,37 +222,6 @@ func TestEmailsRoutes_Allowed_WithPermission(t *testing.T) {
 			}
 			if w.Code == http.StatusUnauthorized {
 				t.Errorf("got 401 Unauthorized - scopes not injected")
-			}
-		})
-	}
-}
-
-// =============================================================================
-// Legacy Messages Route Permission Tests
-// =============================================================================
-
-func TestMessagesRoutes_Forbidden_WithoutPermission(t *testing.T) {
-	for _, route := range messagesRoutes {
-		t.Run(route.method+" "+route.path, func(t *testing.T) {
-			router := setupRouterWithScopes(t, map[string]string{})
-			w := performRequest(t, router, route.method, route.path)
-
-			if w.Code != http.StatusForbidden {
-				t.Errorf("status = %d, want %d", w.Code, http.StatusForbidden)
-			}
-		})
-	}
-}
-
-func TestMessagesRoutes_Allowed_WithPermission(t *testing.T) {
-	for _, route := range messagesRoutes {
-		t.Run(route.method+" "+route.path, func(t *testing.T) {
-			scopes := map[string]string{route.resource: route.level}
-			router := setupRouterWithScopes(t, scopes)
-			w := performRequest(t, router, route.method, route.path)
-
-			if w.Code == http.StatusForbidden {
-				t.Errorf("got 403 Forbidden with permission %s:%s", route.resource, route.level)
 			}
 		})
 	}
@@ -352,10 +282,7 @@ func TestPermissionHierarchy(t *testing.T) {
 		{"read grants read", common.ResourceRecipients, common.LevelRead, common.LevelRead, "GET", "/api/v1/recipients", true},
 		{"read denies edit", common.ResourceRecipients, common.LevelRead, common.LevelEdit, "POST", "/api/v1/recipients", false},
 		{"none denies read", common.ResourceRecipients, common.LevelNone, common.LevelRead, "GET", "/api/v1/recipients", false},
-		// Emails hierarchy
-		{"emails read grants read", common.ResourceEmails, common.LevelRead, common.LevelRead, "GET", "/api/v1/emails", true},
-		{"emails delete grants read", common.ResourceEmails, common.LevelDelete, common.LevelRead, "GET", "/api/v1/emails", true},
-		// Legacy messages
+		// Messages hierarchy
 		{"messages read grants read", common.ResourceMessages, common.LevelRead, common.LevelRead, "GET", "/api/v1/messages", true},
 		{"messages delete grants read", common.ResourceMessages, common.LevelDelete, common.LevelRead, "GET", "/api/v1/messages", true},
 	}
@@ -380,13 +307,13 @@ func TestPermissionHierarchy(t *testing.T) {
 // =============================================================================
 
 func TestCrossResourcePermissions_Denied(t *testing.T) {
-	scopes := map[string]string{common.ResourceEmails: common.LevelDelete}
+	scopes := map[string]string{common.ResourceMessages: common.LevelDelete}
 	router := setupRouterWithScopes(t, scopes)
 
 	w := performRequest(t, router, "GET", "/api/v1/recipients")
 
 	if w.Code != http.StatusForbidden {
-		t.Errorf("emails:delete should not grant recipients:read, got status %d", w.Code)
+		t.Errorf("messages:delete should not grant recipients:read, got status %d", w.Code)
 	}
 }
 
@@ -398,12 +325,12 @@ func TestRoutes_NoScopes_Unauthorized(t *testing.T) {
 	router := gin.New()
 	handler := handlers.New(&mockRepository{}, &mockPublisher{})
 
-	router.GET("/api/v1/emails",
-		common.RequirePermission(common.ResourceEmails, common.LevelRead),
+	router.GET("/api/v1/messages",
+		common.RequirePermission(common.ResourceMessages, common.LevelRead),
 		handler.GetEmails,
 	)
 
-	req, _ := http.NewRequest("GET", "/api/v1/emails", nil)
+	req, _ := http.NewRequest("GET", "/api/v1/messages", nil)
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 
@@ -421,12 +348,12 @@ func TestRoutes_InvalidScopesFormat_InternalError(t *testing.T) {
 		c.Next()
 	})
 
-	router.GET("/api/v1/emails",
-		common.RequirePermission(common.ResourceEmails, common.LevelRead),
+	router.GET("/api/v1/messages",
+		common.RequirePermission(common.ResourceMessages, common.LevelRead),
 		handler.GetEmails,
 	)
 
-	req, _ := http.NewRequest("GET", "/api/v1/emails", nil)
+	req, _ := http.NewRequest("GET", "/api/v1/messages", nil)
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 

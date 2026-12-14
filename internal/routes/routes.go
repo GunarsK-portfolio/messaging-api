@@ -13,12 +13,11 @@ import (
 	"github.com/GunarsK-portfolio/messaging-api/internal/handlers"
 	"github.com/GunarsK-portfolio/portfolio-common/health"
 	"github.com/GunarsK-portfolio/portfolio-common/jwt"
-	"github.com/GunarsK-portfolio/portfolio-common/metrics"
 	common "github.com/GunarsK-portfolio/portfolio-common/middleware"
 )
 
 // Setup configures all routes for the service
-func Setup(router *gin.Engine, handler *handlers.Handler, cfg *config.Config, metricsCollector *metrics.Metrics, healthAgg *health.Aggregator) {
+func Setup(router *gin.Engine, handler *handlers.Handler, cfg *config.Config, healthAgg *health.Aggregator) {
 	// Security middleware with CORS validation
 	securityMiddleware := common.NewSecurityMiddleware(
 		cfg.AllowedOrigins,
@@ -28,7 +27,8 @@ func Setup(router *gin.Engine, handler *handlers.Handler, cfg *config.Config, me
 	)
 	router.Use(securityMiddleware.Apply())
 
-	// Health check
+	// Health checks
+	router.GET(health.LivenessPath, health.LivenessHandler())
 	router.GET("/health", healthAgg.Handler())
 
 	// Metrics
@@ -55,15 +55,7 @@ func Setup(router *gin.Engine, handler *handlers.Handler, cfg *config.Config, me
 	protected.Use(authMiddleware.ValidateToken())
 	protected.Use(authMiddleware.AddTTLHeader())
 	{
-		// Emails (S2S: create, admin: list/get)
-		emails := protected.Group("/emails")
-		{
-			emails.POST("", common.RequirePermission(common.ResourceEmails, common.LevelEdit), handler.SendEmail)
-			emails.GET("", common.RequirePermission(common.ResourceEmails, common.LevelRead), handler.GetEmails)
-			emails.GET("/:id", common.RequirePermission(common.ResourceEmails, common.LevelRead), handler.GetEmail)
-		}
-
-		// Legacy messages route (backward compat, same data)
+		// Messages (admin read of stored emails)
 		messages := protected.Group("/messages")
 		{
 			messages.GET("", common.RequirePermission(common.ResourceMessages, common.LevelRead), handler.GetEmails)

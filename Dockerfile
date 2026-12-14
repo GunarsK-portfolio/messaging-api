@@ -39,9 +39,9 @@ USER app
 # Expose port
 EXPOSE 8086
 
-# Health check
+# Liveness check
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-    CMD wget --no-verbose --tries=1 --spider http://localhost:8086/health || exit 1
+    CMD wget --no-verbose --tries=1 --spider "http://localhost:${PORT:-8086}/livez" || exit 1
 
 # Run the binary
 CMD ["./service"]

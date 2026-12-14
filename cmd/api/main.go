@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"os"
 	"strconv"
 	"time"
@@ -69,25 +70,22 @@ func main() {
 
 	queueMetrics := metrics.NewQueueMetrics(metricsCfg)
 
-	publisher, err := queue.NewRabbitMQPublisher(cfg.RabbitMQConfig,
-		queue.WithPublisherLogger(appLogger),
+	publisher, err := queue.NewSQSPublisher(context.Background(), cfg.SQSConfig,
 		queue.WithPublisherMetrics(queueMetrics),
 	)
 	if err != nil {
-		appLogger.Error("Failed to connect to RabbitMQ", "error", err)
+		appLogger.Error("Failed to create SQS publisher", "error", err)
 		os.Exit(1)
 	}
 	defer func() {
 		if closeErr := publisher.Close(); closeErr != nil {
-			appLogger.Error("Failed to close RabbitMQ publisher", "error", closeErr)
+			appLogger.Error("Failed to close SQS publisher", "error", closeErr)
 		}
 	}()
-	appLogger.Info("RabbitMQ connection established")
+	appLogger.Info("Email queue initialized", "queue", cfg.QueueURL)
 
-	// Health checks (provider form stays accurate across reconnects)
 	healthAgg := health.NewAggregator(3 * time.Second)
 	healthAgg.Register(health.NewPostgresChecker(db))
-	healthAgg.Register(health.NewRabbitMQCheckerWithProvider(publisher.Connection))
 
 	repo := repository.New(db)
 	handler := handlers.New(repo, publisher)
@@ -97,7 +95,7 @@ func main() {
 	router.Use(logger.RequestLogger(appLogger))
 	router.Use(metricsCollector.Middleware())
 
-	routes.Setup(router, handler, cfg, metricsCollector, healthAgg)
+	routes.Setup(router, handler, cfg, healthAgg)
 
 	appLogger.Info("Messaging API ready", "port", cfg.ServiceConfig.Port, "environment", os.Getenv("ENVIRONMENT"))
 

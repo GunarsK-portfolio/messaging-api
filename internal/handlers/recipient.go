@@ -17,6 +17,7 @@ import (
 // @Produce json
 // @Success 200 {array} models.Recipient
 // @Failure 401 {object} map[string]string
+// @Failure 403 {object} map[string]string
 // @Failure 500 {object} map[string]string
 // @Security BearerAuth
 // @Router /recipients [get]
@@ -38,6 +39,7 @@ func (h *Handler) GetRecipients(c *gin.Context) {
 // @Success 200 {object} models.Recipient
 // @Failure 400 {object} map[string]string
 // @Failure 401 {object} map[string]string
+// @Failure 403 {object} map[string]string
 // @Failure 404 {object} map[string]string
 // @Failure 500 {object} map[string]string
 // @Security BearerAuth
@@ -67,6 +69,7 @@ func (h *Handler) GetRecipient(c *gin.Context) {
 // @Success 201 {object} models.Recipient
 // @Failure 400 {object} map[string]string
 // @Failure 401 {object} map[string]string
+// @Failure 403 {object} map[string]string
 // @Failure 500 {object} map[string]string
 // @Security BearerAuth
 // @Router /recipients [post]
@@ -106,6 +109,7 @@ func (h *Handler) CreateRecipient(c *gin.Context) {
 // @Success 200 {object} models.Recipient
 // @Failure 400 {object} map[string]string
 // @Failure 401 {object} map[string]string
+// @Failure 403 {object} map[string]string
 // @Failure 404 {object} map[string]string
 // @Failure 500 {object} map[string]string
 // @Security BearerAuth
@@ -157,6 +161,7 @@ func (h *Handler) UpdateRecipient(c *gin.Context) {
 // @Success 204
 // @Failure 400 {object} map[string]string
 // @Failure 401 {object} map[string]string
+// @Failure 403 {object} map[string]string
 // @Failure 404 {object} map[string]string
 // @Failure 500 {object} map[string]string
 // @Security BearerAuth

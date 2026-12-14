@@ -10,15 +10,13 @@ import (
 
 // Repository defines the interface for messaging data operations
 type Repository interface {
-	// Emails (contact form: create, admin: list/get, S2S: create typed emails)
+	// Emails (contact form: create, admin: list/get)
 	CreateEmail(ctx context.Context, email *models.Email) error
 	GetEmails(ctx context.Context) ([]models.Email, error)
 	GetEmailByID(ctx context.Context, id int64) (*models.Email, error)
-	UpdateEmailStatus(ctx context.Context, id int64, status string, lastError *string) error
 
 	// Recipients (admin only)
 	GetAllRecipients(ctx context.Context) ([]models.Recipient, error)
-	GetActiveRecipients(ctx context.Context) ([]models.Recipient, error)
 	GetRecipientByID(ctx context.Context, id int64) (*models.Recipient, error)
 	CreateRecipient(ctx context.Context, recipient *models.Recipient) error
 	UpdateRecipient(ctx context.Context, recipient *models.Recipient) error
@@ -36,12 +34,4 @@ func New(db *gorm.DB) Repository {
 		db:          db,
 		SafeUpdater: commonrepo.NewSafeUpdater(db),
 	}
-}
-
-// checkRowsAffected wraps the common helper
-var checkRowsAffected = commonrepo.CheckRowsAffected
-
-// safeUpdate wraps SafeUpdater.Update for backward compatibility
-func (r *repository) safeUpdate(ctx context.Context, model interface{}, id int64) error {
-	return r.Update(ctx, model, id)
 }

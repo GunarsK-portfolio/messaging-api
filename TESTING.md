@@ -3,7 +3,7 @@
 ## Overview
 
 The messaging-api uses Go's standard `testing` package with httptest for handler
-and route-level unit tests. **79 tests total** across handlers and routes.
+and route-level unit tests. **74 tests total** across handlers and routes.
 This service handles contact form submissions and recipient management.
 
 ## Quick Commands
@@ -40,18 +40,18 @@ go test -v -run Permission ./internal/routes/
 
 ## Test Files
 
-### `internal/handlers/` - 52 tests
+### `internal/handlers/` - 46 tests
 
 | Category | Tests | Coverage |
 | -------- | ----- | -------- |
 | Constructor | 1 | Handler initialization |
-| Contact Messages | 26 | Create, GetAll, GetByID + edge cases |
+| Contact Messages | 20 | Create, GetAll, GetByID + edge cases |
 | Recipients | 25 | GetAll, GetByID, Create, Update, Delete + errors |
 
 Tests are split by source file: `handler_test.go`,
 `contact_message_test.go`, `recipient_test.go`, `mocks_test.go`.
 
-### `internal/routes/` - 27 tests
+### `internal/routes/` - 28 tests
 
 | Category | Tests | Coverage |
 | -------- | ----- | -------- |
@@ -69,9 +69,9 @@ Tests are split by source file: `handler_test.go`,
 
 ```go
 mockRepo := &mockRepository{
-    createContactMessageFunc: func(
+    createEmailFunc: func(
         ctx context.Context,
-        msg *models.ContactMessage,
+        email *models.Email,
     ) error {
         return nil
     },
@@ -89,7 +89,7 @@ if w.Code != http.StatusCreated { ... }
 **Test Helpers**: Factory functions for consistent test data
 
 ```go
-msg := createTestContactMessage()
+email := createTestEmail()
 recipient := createTestRecipient()
 ```
 

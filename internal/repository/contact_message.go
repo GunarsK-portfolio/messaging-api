@@ -5,7 +5,6 @@ import (
 	"fmt"
 
 	"github.com/GunarsK-portfolio/portfolio-common/models"
-	commonrepo "github.com/GunarsK-portfolio/portfolio-common/repository"
 )
 
 // CreateEmail creates a new email record
@@ -43,9 +42,4 @@ func (r *repository) GetEmailByID(ctx context.Context, id int64) (*models.Email,
 		return nil, fmt.Errorf("failed to get email by id %d: %w", id, err)
 	}
 	return &email, nil
-}
-
-// UpdateEmailStatus delegates to the shared helper in portfolio-common
-func (r *repository) UpdateEmailStatus(ctx context.Context, id int64, status string, lastError *string) error {
-	return commonrepo.UpdateEmailStatus(r.db, ctx, id, status, lastError)
 }
