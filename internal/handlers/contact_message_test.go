@@ -421,9 +421,9 @@ func TestGetEmails_Success(t *testing.T) {
 	handler := New(mockRepo, &mockPublisher{})
 
 	router := setupTestRouter()
-	router.GET("/api/v1/emails", handler.GetEmails)
+	router.GET("/api/v1/messages", handler.GetEmails)
 
-	w := performRequest(router, http.MethodGet, "/api/v1/emails", nil)
+	w := performRequest(router, http.MethodGet, "/api/v1/messages", nil)
 
 	if w.Code != http.StatusOK {
 		t.Errorf("expected status %d, got %d", http.StatusOK, w.Code)
@@ -447,9 +447,9 @@ func TestGetEmails_Empty(t *testing.T) {
 	handler := New(mockRepo, &mockPublisher{})
 
 	router := setupTestRouter()
-	router.GET("/api/v1/emails", handler.GetEmails)
+	router.GET("/api/v1/messages", handler.GetEmails)
 
-	w := performRequest(router, http.MethodGet, "/api/v1/emails", nil)
+	w := performRequest(router, http.MethodGet, "/api/v1/messages", nil)
 
 	if w.Code != http.StatusOK {
 		t.Errorf("expected status %d, got %d", http.StatusOK, w.Code)
@@ -473,9 +473,9 @@ func TestGetEmails_RepositoryError(t *testing.T) {
 	handler := New(mockRepo, &mockPublisher{})
 
 	router := setupTestRouter()
-	router.GET("/api/v1/emails", handler.GetEmails)
+	router.GET("/api/v1/messages", handler.GetEmails)
 
-	w := performRequest(router, http.MethodGet, "/api/v1/emails", nil)
+	w := performRequest(router, http.MethodGet, "/api/v1/messages", nil)
 
 	if w.Code != http.StatusInternalServerError {
 		t.Errorf("expected status %d, got %d", http.StatusInternalServerError, w.Code)
@@ -499,9 +499,9 @@ func TestGetEmail_Success(t *testing.T) {
 	handler := New(mockRepo, &mockPublisher{})
 
 	router := setupTestRouter()
-	router.GET("/api/v1/emails/:id", handler.GetEmail)
+	router.GET("/api/v1/messages/:id", handler.GetEmail)
 
-	w := performRequest(router, http.MethodGet, "/api/v1/emails/1", nil)
+	w := performRequest(router, http.MethodGet, "/api/v1/messages/1", nil)
 
 	if w.Code != http.StatusOK {
 		t.Errorf("expected status %d, got %d", http.StatusOK, w.Code)
@@ -520,9 +520,9 @@ func TestGetEmail_InvalidID(t *testing.T) {
 	handler := New(&mockRepository{}, &mockPublisher{})
 
 	router := setupTestRouter()
-	router.GET("/api/v1/emails/:id", handler.GetEmail)
+	router.GET("/api/v1/messages/:id", handler.GetEmail)
 
-	w := performRequest(router, http.MethodGet, "/api/v1/emails/invalid", nil)
+	w := performRequest(router, http.MethodGet, "/api/v1/messages/invalid", nil)
 
 	if w.Code != http.StatusBadRequest {
 		t.Errorf("expected status %d, got %d", http.StatusBadRequest, w.Code)
@@ -541,9 +541,9 @@ func TestGetEmail_NotFound(t *testing.T) {
 	handler := New(mockRepo, &mockPublisher{})
 
 	router := setupTestRouter()
-	router.GET("/api/v1/emails/:id", handler.GetEmail)
+	router.GET("/api/v1/messages/:id", handler.GetEmail)
 
-	w := performRequest(router, http.MethodGet, "/api/v1/emails/999", nil)
+	w := performRequest(router, http.MethodGet, "/api/v1/messages/999", nil)
 
 	if w.Code != http.StatusNotFound {
 		t.Errorf("expected status %d, got %d", http.StatusNotFound, w.Code)
@@ -559,123 +559,9 @@ func TestGetEmail_RepositoryError(t *testing.T) {
 	handler := New(mockRepo, &mockPublisher{})
 
 	router := setupTestRouter()
-	router.GET("/api/v1/emails/:id", handler.GetEmail)
+	router.GET("/api/v1/messages/:id", handler.GetEmail)
 
-	w := performRequest(router, http.MethodGet, "/api/v1/emails/1", nil)
-
-	if w.Code != http.StatusInternalServerError {
-		t.Errorf("expected status %d, got %d", http.StatusInternalServerError, w.Code)
-	}
-}
-
-// =============================================================================
-// SendEmail Tests
-// =============================================================================
-
-func TestSendEmail_Success(t *testing.T) {
-	var createdEmail *models.Email
-	publishCalled := false
-
-	mockRepo := &mockRepository{
-		createEmailFunc: func(_ context.Context, email *models.Email) error {
-			createdEmail = email
-			email.ID = 10
-			return nil
-		},
-	}
-	mockPub := &mockPublisher{
-		publishFunc: func(_ context.Context, _ interface{}) error {
-			publishCalled = true
-			return nil
-		},
-	}
-	handler := New(mockRepo, mockPub)
-
-	router := setupTestRouter()
-	router.POST("/api/v1/emails", handler.SendEmail)
-
-	body := `{"type":"email_verification","recipient_email":"user@example.com","data":{"username":"testuser","verify_url":"https://example.com/verify?token=abc"}}`
-	w := performRequest(router, http.MethodPost, "/api/v1/emails", strings.NewReader(body))
-
-	if w.Code != http.StatusCreated {
-		t.Errorf("expected status %d, got %d: %s", http.StatusCreated, w.Code, w.Body.String())
-	}
-
-	if createdEmail == nil {
-		t.Fatal("expected email to be created")
-	}
-	if createdEmail.Type != models.EmailTypeEmailVerification {
-		t.Errorf("expected type %q, got %q", models.EmailTypeEmailVerification, createdEmail.Type)
-	}
-	if createdEmail.RecipientEmail == nil || *createdEmail.RecipientEmail != "user@example.com" {
-		t.Errorf("expected recipient user@example.com, got %v", createdEmail.RecipientEmail)
-	}
-	if createdEmail.Subject != "Verify your email address" {
-		t.Errorf("expected subject 'Verify your email address', got %q", createdEmail.Subject)
-	}
-	if !strings.Contains(createdEmail.Message, "testuser") {
-		t.Error("expected rendered template to contain username")
-	}
-	if !strings.Contains(createdEmail.Message, "https://example.com/verify?token=abc") {
-		t.Error("expected rendered template to contain verify_url")
-	}
-	if !publishCalled {
-		t.Error("expected publisher.Publish to be called")
-	}
-
-	var resp map[string]interface{}
-	if err := json.Unmarshal(w.Body.Bytes(), &resp); err != nil {
-		t.Fatalf("failed to unmarshal response: %v", err)
-	}
-	if resp["id"] != float64(10) {
-		t.Errorf("expected id 10 in response, got %v", resp["id"])
-	}
-}
-
-func TestSendEmail_UnsupportedType(t *testing.T) {
-	handler := New(&mockRepository{}, &mockPublisher{})
-
-	router := setupTestRouter()
-	router.POST("/api/v1/emails", handler.SendEmail)
-
-	body := `{"type":"unknown_type","recipient_email":"user@example.com","data":{"key":"val"}}`
-	w := performRequest(router, http.MethodPost, "/api/v1/emails", strings.NewReader(body))
-
-	if w.Code != http.StatusBadRequest {
-		t.Errorf("expected status %d, got %d", http.StatusBadRequest, w.Code)
-	}
-	if !strings.Contains(w.Body.String(), "unsupported email type") {
-		t.Errorf("expected unsupported type error, got %s", w.Body.String())
-	}
-}
-
-func TestSendEmail_MissingFields(t *testing.T) {
-	handler := New(&mockRepository{}, &mockPublisher{})
-
-	router := setupTestRouter()
-	router.POST("/api/v1/emails", handler.SendEmail)
-
-	body := `{"type":"email_verification"}`
-	w := performRequest(router, http.MethodPost, "/api/v1/emails", strings.NewReader(body))
-
-	if w.Code != http.StatusBadRequest {
-		t.Errorf("expected status %d, got %d", http.StatusBadRequest, w.Code)
-	}
-}
-
-func TestSendEmail_RepositoryError(t *testing.T) {
-	mockRepo := &mockRepository{
-		createEmailFunc: func(_ context.Context, _ *models.Email) error {
-			return errors.New("database error")
-		},
-	}
-	handler := New(mockRepo, &mockPublisher{})
-
-	router := setupTestRouter()
-	router.POST("/api/v1/emails", handler.SendEmail)
-
-	body := `{"type":"email_verification","recipient_email":"user@example.com","data":{"username":"test","verify_url":"https://example.com/verify"}}`
-	w := performRequest(router, http.MethodPost, "/api/v1/emails", strings.NewReader(body))
+	w := performRequest(router, http.MethodGet, "/api/v1/messages/1", nil)
 
 	if w.Code != http.StatusInternalServerError {
 		t.Errorf("expected status %d, got %d", http.StatusInternalServerError, w.Code)
@@ -727,7 +613,7 @@ func TestInvalidIDFormats_Emails(t *testing.T) {
 	handler := New(&mockRepository{}, &mockPublisher{})
 
 	router := setupTestRouter()
-	router.GET("/api/v1/emails/:id", handler.GetEmail)
+	router.GET("/api/v1/messages/:id", handler.GetEmail)
 
 	tests := []struct {
 		name string
@@ -741,7 +627,7 @@ func TestInvalidIDFormats_Emails(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			w := performRequest(router, http.MethodGet, "/api/v1/emails/"+tt.id, nil)
+			w := performRequest(router, http.MethodGet, "/api/v1/messages/"+tt.id, nil)
 			if w.Code != http.StatusBadRequest {
 				t.Errorf("GetEmail(%q) status = %d, want %d", tt.id, w.Code, http.StatusBadRequest)
 			}

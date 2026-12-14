@@ -10,7 +10,6 @@ import (
 	"github.com/GunarsK-portfolio/portfolio-common/models"
 	"github.com/GunarsK-portfolio/portfolio-common/queue"
 	"github.com/gin-gonic/gin"
-	amqp "github.com/rabbitmq/amqp091-go"
 )
 
 // =============================================================================
@@ -18,16 +17,14 @@ import (
 // =============================================================================
 
 type mockRepository struct {
-	createEmailFunc         func(ctx context.Context, email *models.Email) error
-	getEmailsFunc           func(ctx context.Context) ([]models.Email, error)
-	getEmailByIDFunc        func(ctx context.Context, id int64) (*models.Email, error)
-	updateEmailStatusFunc   func(ctx context.Context, id int64, status string, lastError *string) error
-	getAllRecipientsFunc    func(ctx context.Context) ([]models.Recipient, error)
-	getActiveRecipientsFunc func(ctx context.Context) ([]models.Recipient, error)
-	getRecipientByIDFunc    func(ctx context.Context, id int64) (*models.Recipient, error)
-	createRecipientFunc     func(ctx context.Context, recipient *models.Recipient) error
-	updateRecipientFunc     func(ctx context.Context, recipient *models.Recipient) error
-	deleteRecipientFunc     func(ctx context.Context, id int64) error
+	createEmailFunc      func(ctx context.Context, email *models.Email) error
+	getEmailsFunc        func(ctx context.Context) ([]models.Email, error)
+	getEmailByIDFunc     func(ctx context.Context, id int64) (*models.Email, error)
+	getAllRecipientsFunc func(ctx context.Context) ([]models.Recipient, error)
+	getRecipientByIDFunc func(ctx context.Context, id int64) (*models.Recipient, error)
+	createRecipientFunc  func(ctx context.Context, recipient *models.Recipient) error
+	updateRecipientFunc  func(ctx context.Context, recipient *models.Recipient) error
+	deleteRecipientFunc  func(ctx context.Context, id int64) error
 }
 
 func (m *mockRepository) CreateEmail(ctx context.Context, email *models.Email) error {
@@ -51,23 +48,9 @@ func (m *mockRepository) GetEmailByID(ctx context.Context, id int64) (*models.Em
 	return nil, nil
 }
 
-func (m *mockRepository) UpdateEmailStatus(ctx context.Context, id int64, status string, lastError *string) error {
-	if m.updateEmailStatusFunc != nil {
-		return m.updateEmailStatusFunc(ctx, id, status, lastError)
-	}
-	return nil
-}
-
 func (m *mockRepository) GetAllRecipients(ctx context.Context) ([]models.Recipient, error) {
 	if m.getAllRecipientsFunc != nil {
 		return m.getAllRecipientsFunc(ctx)
-	}
-	return nil, nil
-}
-
-func (m *mockRepository) GetActiveRecipients(ctx context.Context) ([]models.Recipient, error) {
-	if m.getActiveRecipientsFunc != nil {
-		return m.getActiveRecipientsFunc(ctx)
 	}
 	return nil, nil
 }
@@ -108,10 +91,7 @@ var _ repository.Repository = (*mockRepository)(nil)
 // =============================================================================
 
 type mockPublisher struct {
-	publishFunc        func(ctx context.Context, message interface{}) error
-	publishToRetryFunc func(ctx context.Context, retryIndex int, body []byte, correlationId string, headers amqp.Table) error
-	publishToDLQFunc   func(ctx context.Context, body []byte, correlationId string) error
-	maxRetries         int
+	publishFunc func(ctx context.Context, message interface{}) error
 }
 
 func (m *mockPublisher) Publish(ctx context.Context, message interface{}) error {
@@ -121,22 +101,8 @@ func (m *mockPublisher) Publish(ctx context.Context, message interface{}) error 
 	return nil
 }
 
-func (m *mockPublisher) PublishToRetry(ctx context.Context, retryIndex int, body []byte, correlationId string, headers amqp.Table) error {
-	if m.publishToRetryFunc != nil {
-		return m.publishToRetryFunc(ctx, retryIndex, body, correlationId, headers)
-	}
-	return nil
-}
-
-func (m *mockPublisher) PublishToDLQ(ctx context.Context, body []byte, correlationId string) error {
-	if m.publishToDLQFunc != nil {
-		return m.publishToDLQFunc(ctx, body, correlationId)
-	}
-	return nil
-}
-
 func (m *mockPublisher) MaxRetries() int {
-	return m.maxRetries
+	return 0
 }
 
 func (m *mockPublisher) Close() error {

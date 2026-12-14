@@ -1,38 +1,5 @@
 basePath: /api/v1
 definitions:
-  models.ContactMessage:
-    properties:
-      attempts:
-        type: integer
-      createdAt:
-        type: string
-      email:
-        maxLength: 255
-        type: string
-      id:
-        type: integer
-      lastError:
-        type: string
-      message:
-        type: string
-      name:
-        maxLength: 255
-        type: string
-      sentAt:
-        type: string
-      status:
-        type: string
-      subject:
-        maxLength: 500
-        type: string
-      updatedAt:
-        type: string
-    required:
-    - email
-    - message
-    - name
-    - subject
-    type: object
   models.ContactMessageCreate:
     properties:
       email:
@@ -52,6 +19,35 @@ definitions:
     - message
     - name
     - subject
+    type: object
+  models.Email:
+    properties:
+      attempts:
+        type: integer
+      createdAt:
+        type: string
+      id:
+        type: integer
+      lastError:
+        type: string
+      message:
+        type: string
+      name:
+        type: string
+      recipientEmail:
+        type: string
+      senderEmail:
+        type: string
+      sentAt:
+        type: string
+      status:
+        type: string
+      subject:
+        type: string
+      type:
+        type: string
+      updatedAt:
+        type: string
     type: object
   models.Recipient:
     properties:
@@ -144,7 +140,7 @@ paths:
       - Contact
   /messages:
     get:
-      description: Returns all contact messages (admin only)
+      description: Returns the 100 most recent emails of all types (admin only)
       produces:
       - application/json
       responses:
@@ -152,10 +148,16 @@ paths:
           description: OK
           schema:
             items:
-              $ref: '#/definitions/models.ContactMessage'
+              $ref: '#/definitions/models.Email'
             type: array
         "401":
           description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Forbidden
           schema:
             additionalProperties:
               type: string
@@ -168,14 +170,14 @@ paths:
             type: object
       security:
       - BearerAuth: []
-      summary: Get all contact messages
+      summary: Get recent emails
       tags:
       - Messages
   /messages/{id}:
     get:
-      description: Returns a single contact message (admin only)
+      description: Returns a single email (admin only)
       parameters:
-      - description: Message ID
+      - description: Email ID
         in: path
         name: id
         required: true
@@ -186,7 +188,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/models.ContactMessage'
+            $ref: '#/definitions/models.Email'
         "400":
           description: Bad Request
           schema:
@@ -195,6 +197,12 @@ paths:
             type: object
         "401":
           description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Forbidden
           schema:
             additionalProperties:
               type: string
@@ -213,7 +221,7 @@ paths:
             type: object
       security:
       - BearerAuth: []
-      summary: Get contact message by ID
+      summary: Get email by ID
       tags:
       - Messages
   /recipients:
@@ -230,6 +238,12 @@ paths:
             type: array
         "401":
           description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Forbidden
           schema:
             additionalProperties:
               type: string
@@ -275,6 +289,12 @@ paths:
             additionalProperties:
               type: string
             type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties:
+              type: string
+            type: object
         "500":
           description: Internal Server Error
           schema:
@@ -306,6 +326,12 @@ paths:
             type: object
         "401":
           description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Forbidden
           schema:
             additionalProperties:
               type: string
@@ -350,6 +376,12 @@ paths:
             type: object
         "401":
           description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Forbidden
           schema:
             additionalProperties:
               type: string
@@ -402,6 +434,12 @@ paths:
             type: object
         "401":
           description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Forbidden
           schema:
             additionalProperties:
               type: string

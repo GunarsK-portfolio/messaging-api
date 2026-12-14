@@ -21,7 +21,7 @@ RESTful API for contact form submissions and recipient management.
 - **Language**: Go 1.27.5
 - **Framework**: Gin
 - **Database**: PostgreSQL (GORM)
-- **Message Queue**: RabbitMQ (async email notification processing)
+- **Message Queue**: AWS SQS (async email notification processing)
 - **Common**: portfolio-common library (database, auth, queue)
 - **Auth**: JWT validation via auth-service
 - **Documentation**: Swagger/OpenAPI
@@ -31,7 +31,7 @@ RESTful API for contact form submissions and recipient management.
 - Go 1.27.5+
 - Node.js 22+ and npm 11.10+
 - PostgreSQL (or use Docker Compose)
-- RabbitMQ (or use Docker Compose)
+- LocalStack for SQS (or use Docker Compose)
 - auth-service running (for protected endpoints)
 
 ## Project Structure
@@ -58,19 +58,18 @@ docker compose up -d
 
 ### Local Development
 
-1. Copy environment file:
+1. Create `.env` from `.env.example` with the shared credentials:
 
 ```bash
-cp .env.example .env
+# From infrastructure directory
+task env:sync
 ```
-
-1. Update `.env` with your configuration (see [.env.example](.env.example)).
 
 1. Start infrastructure (if not running):
 
 ```bash
 # From infrastructure directory
-docker compose up -d postgres flyway rabbitmq
+docker compose up -d postgres flyway localstack
 ```
 
 1. Run the service:
@@ -132,6 +131,7 @@ Base URL: `http://localhost:8086/api/v1`
 ### Health Check
 
 - `GET /health` - Service health status
+- `GET /livez` - Liveness, answers without checking dependencies
 
 ### Public Endpoints
 
@@ -148,8 +148,8 @@ All endpoints below require JWT authentication via
 
 #### Messages
 
-- `GET /messages` - List all contact messages
-- `GET /messages/:id` - Get contact message by ID
+- `GET /messages` - List the 100 most recent emails
+- `GET /messages/:id` - Get an email by ID
 
 #### Recipients
 
@@ -194,14 +194,14 @@ knowing they've been detected.
 When a contact message is submitted:
 
 1. Message is validated and saved to the database
-2. A `ContactMessageEvent` is published to RabbitMQ for async processing
+2. An `EmailEvent` carrying the email row ID is published to SQS
 3. A separate service (messaging-service) consumes messages and sends email notifications
 
 The queue setup includes:
 
-- **Main queue**: `contact_messages` - receives new message events
-- **Retry queues**: Progressive delays (1m, 5m, 30m, 2h, 12h) for failed deliveries
-- **Dead letter queue**: `contact_messages_dlq` - permanent failures after all retries
+- **Main queue**: `emails` - receives new email events
+- **Retry ladder**: 1m, 5m, 30m, 2h, 11h as message visibility (SQS caps 12h)
+- **Dead letter queue**: `emails_dlq` - permanent failures after all retries
 
 If publishing fails, the message is still saved (logged error, doesn't fail request).
 

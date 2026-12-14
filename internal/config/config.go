@@ -12,7 +12,7 @@ import (
 type Config struct {
 	common.DatabaseConfig
 	common.ServiceConfig
-	common.RabbitMQConfig
+	common.SQSConfig
 	JWTSecret string `validate:"required,min=32"`
 }
 
@@ -21,7 +21,7 @@ func Load() *Config {
 	cfg := &Config{
 		DatabaseConfig: common.NewDatabaseConfig(),
 		ServiceConfig:  common.NewServiceConfig(8086),
-		RabbitMQConfig: common.NewRabbitMQConfig(),
+		SQSConfig:      common.NewSQSConfig(),
 		JWTSecret:      common.GetEnvRequired("JWT_SECRET"),
 	}
 

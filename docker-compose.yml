@@ -10,26 +10,19 @@ services:
       - DB_USER=${DB_USER}
       - DB_PASSWORD=${DB_PASSWORD}
       - DB_NAME=${DB_NAME}
-      - DB_SSL_MODE=disable
+      - DB_SSLMODE=disable
       - JWT_SECRET=${JWT_SECRET}
       - ALLOWED_ORIGINS=${ALLOWED_ORIGINS}
-      - RABBITMQ_HOST=rabbitmq
-      - RABBITMQ_PORT=5672
-      - RABBITMQ_USER=${RABBITMQ_USER}
-      - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD}
-      - RABBITMQ_EXCHANGE=${RABBITMQ_EXCHANGE}
-      - RABBITMQ_QUEUE=${RABBITMQ_QUEUE}
-      - RABBITMQ_RETRY_DELAYS=${RABBITMQ_RETRY_DELAYS}
-      - RABBITMQ_HEARTBEAT=${RABBITMQ_HEARTBEAT:-10s}
-      - RABBITMQ_PUBLISHER_CONFIRMS=${RABBITMQ_PUBLISHER_CONFIRMS:-true}
-      - RABBITMQ_RECONNECT=${RABBITMQ_RECONNECT:-true}
-      - RABBITMQ_RECONNECT_MAX_ATTEMPTS=${RABBITMQ_RECONNECT_MAX_ATTEMPTS:-10}
-      - RABBITMQ_RECONNECT_INITIAL_DELAY=${RABBITMQ_RECONNECT_INITIAL_DELAY:-1s}
-      - RABBITMQ_RECONNECT_MAX_DELAY=${RABBITMQ_RECONNECT_MAX_DELAY:-30s}
+      - SQS_QUEUE_URL=http://localstack:4566/000000000000/emails
+      - SQS_DLQ_URL=http://localstack:4566/000000000000/emails_dlq
+      - SQS_REGION=${AWS_REGION}
+      - SQS_ENDPOINT=http://localstack:4566
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
     depends_on:
       postgres:
         condition: service_healthy
-      rabbitmq:
+      localstack:
         condition: service_healthy
 
   postgres:
@@ -48,23 +41,30 @@ services:
       timeout: 5s
       retries: 5
 
-  rabbitmq:
-    image: rabbitmq:4.3-management-alpine
+  localstack:
+    image: localstack/localstack:4.14@sha256:3ebc37595918b8accb852f8048fef2aff047d465167edd655528065b07bc364a
     environment:
-      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
-      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
+      SERVICES: sqs
+      DEBUG: 0
+      AWS_DEFAULT_REGION: ${AWS_REGION}
     ports:
-      - "5672:5672"
-      - "15672:15672"
+      - "127.0.0.1:4566:4566"
     volumes:
-      - rabbitmq_data:/var/lib/rabbitmq
+      - localstack_data:/var/lib/localstack
+      - ./docker/localstack:/etc/localstack/init/ready.d:ro
     healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
-      interval: 30s
-      timeout: 10s
+      # Healthy only once the init scripts have all succeeded, so the api starts after its queues exist
+      test:
+        - CMD-SHELL
+        - >-
+          r=$$(curl -sf http://localhost:4566/_localstack/init/ready) &&
+          echo "$$r" | grep -q '"completed": true' && ! echo "$$r" | grep -q ERROR
+      interval: 10s
+      timeout: 5s
       retries: 5
       start_period: 30s
+      start_interval: 2s
 
 volumes:
   postgres_data:
-  rabbitmq_data:
+  localstack_data:
