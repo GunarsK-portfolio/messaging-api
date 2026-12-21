@@ -3,7 +3,7 @@ module github.com/GunarsK-portfolio/messaging-api
 go 1.27.5
 
 require (
-	github.com/GunarsK-portfolio/portfolio-common v0.56.0
+	github.com/GunarsK-portfolio/portfolio-common v0.57.0
 	github.com/gin-gonic/gin v1.12.0
 	github.com/go-playground/validator/v10 v10.30.6
 	github.com/prometheus/client_golang v1.25.0
